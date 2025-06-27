@@ -4,7 +4,7 @@ const byte pps_pin = 8;
 const byte msg_pin = 9;
 const byte rx_pin = 10;
 const byte tx_pin = 11;
-const bool inverse_logic = true;
+const bool inverse_logic = false;
 SoftwareSerial gprmc_conn(rx_pin, tx_pin, inverse_logic);
 
 const unsigned int trigger_freq = 1;
@@ -32,8 +32,8 @@ void setup() {
   pinMode(tx_pin, OUTPUT);
   pinMode(pps_pin, OUTPUT); // PPS
   pinMode(msg_pin, OUTPUT); // Indicator of msg_sent
-  Serial.begin(9600);
-  gprmc_conn.begin(9600);
+  Serial.begin(115200);
+  gprmc_conn.begin(115200);
   // gprmc_conn.println("Hello World!");
   trigger_start_time = micros();
 }
