@@ -63,7 +63,7 @@ void loop() {
 
 
     // Prepare GPRMC msg
-    sprintf(buffer, "GPRMC,%02d%02d%02d,A,%s,N,%s,E,022.4,084.4,070423,,A", hh, mm, ss, pos_latitude, pos_longitude);
+    sprintf(buffer, "GPRMC,%02d%02d%02d,A,%s,N,%s,E,022.4,084.4,111125,,A", hh, mm, ss, pos_latitude, pos_longitude);
     for (byte x = 0; x < strlen(buffer); x++) {
       // XOR every character in between '$' and '*'
       CRC = CRC ^ buffer[x];
