@@ -1,6 +1,7 @@
 #include <SoftwareSerial.h>
 
-const byte pps_pin = 8;
+const byte pps_in_pin = 2;
+const byte pps_out_pin = 8;
 const byte msg_pin = 9;
 const byte rx_pin = 10;
 const byte tx_pin = 11;
@@ -19,6 +20,11 @@ unsigned long ts_msg_high;
 unsigned long ts_msg_low;
 unsigned long i;
 
+// PPS interrupt related variables
+volatile unsigned long pps_interrupt_time = 0;
+volatile bool pps_interrupt_flag = false;
+volatile unsigned long pps_pulse_count = 0;
+
 // Start timestamp: HH:MM:SS
 int hh = 00;
 int mm = 01;
@@ -27,20 +33,52 @@ int ss = 02;
 char pos_latitude[] = "25.04776";
 char pos_longitude[] = "121.53185";
 
+// PPS interrupt service routine
+void pps_interrupt_handler() {
+  pps_interrupt_time = micros();
+  pps_interrupt_flag = true;
+  pps_pulse_count++;
+}
+
 void setup() {
   pinMode(rx_pin, INPUT);
   pinMode(tx_pin, OUTPUT);
-  pinMode(pps_pin, OUTPUT); // PPS
+  pinMode(pps_in_pin, INPUT); // PPS input
+  pinMode(pps_out_pin, OUTPUT); // PPS output
   pinMode(msg_pin, OUTPUT); // Indicator of msg_sent
+  
   Serial.begin(115200);
   gprmc_conn.begin(115200);
-  // gprmc_conn.println("Hello World!");
+  
+  // Attach interrupt to pps_in_pin (pin 2 = INT0 on Arduino Uno)
+  attachInterrupt(digitalPinToInterrupt(pps_in_pin), pps_interrupt_handler, RISING);
+  
   trigger_start_time = micros();
+  
+  Serial.println("PPS Interrupt Detection Initialized");
+  Serial.print("Monitoring PPS input on pin: ");
+  Serial.println(pps_in_pin);
 }
 
 void loop() {
   char buffer[128];
   byte CRC = 0;
+  
+  // Check if PPS interrupt occurred
+  if (pps_interrupt_flag) {
+    pps_interrupt_flag = false; // Clear the flag
+    
+    // Print PPS interrupt information
+    Serial.print("PPS Interrupt detected at: ");
+    Serial.print(pps_interrupt_time);
+    Serial.print(" µs, Pulse count: ");
+    Serial.println(pps_pulse_count);
+    
+    // Optional: Synchronize timing based on PPS input
+    // You can reset or adjust your timing here if needed
+    // trigger_start_time = pps_interrupt_time;
+    // i = 0; // Reset counter if synchronizing
+  }
   
   timestamp = micros() - trigger_start_time;
   if (timestamp >= dt*i + dt_sent_gprmc)
@@ -61,7 +99,6 @@ void loop() {
     }
     else ss += 1;
 
-
     // Prepare GPRMC msg
     sprintf(buffer, "GPRMC,%02d%02d%02d,A,%s,N,%s,E,022.4,084.4,111125,,A", hh, mm, ss, pos_latitude, pos_longitude);
     for (byte x = 0; x < strlen(buffer); x++) {
@@ -79,9 +116,9 @@ void loop() {
     // digitalWrite(msg_pin, LOW);
     // ts_msg_low = micros();
 
-#if 0
+#if 0 // Changed to 1 to enable debug messages
     // Print Debug Messages
-    Serial.print("PPS at: ");
+    Serial.print("PPS out at: ");
     Serial.print(ts_pps_high);
     Serial.print("  PPS low after: ");
     Serial.print(ts_pps_low-ts_pps_high);
@@ -100,14 +137,13 @@ void loop() {
   else if (timestamp >= dt*i + dt_pps_pull_low)
   {
     // Pull pps to low
-    digitalWrite(pps_pin, LOW);
+    digitalWrite(pps_out_pin, LOW);
     ts_pps_low = micros();
   }
   else if (timestamp >= dt*i)
   {
     // Pull pps to high
-    digitalWrite(pps_pin, HIGH);  
+    digitalWrite(pps_out_pin, HIGH);  
     ts_pps_high = micros();
   }
-
 }

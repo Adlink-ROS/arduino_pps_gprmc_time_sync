@@ -12,6 +12,7 @@ Use Arduino Uno to simulate a GPS module, sending PPS pulse and GPRMC message to
 |  VLP-16   | Arduino  | Description |
 |  ----  | ----  | ---- |
 | Ground  | GND |  |
+|          | Pin#2 | PPS_IN |
 | GPS PULSE  | Pin#8 | PPS_OUT |
 | GPS RECEIVE  | Pin#11 | GPRMC_TX |
 
